@@ -1,0 +1,52 @@
+name: Generate Contribution Animations
+
+on:
+  schedule:
+    # Automatically refresh every 12 hours
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  generate:
+    name: Build Pac-Man & Snake Contribution SVGs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Pac-Man contribution SVGs
+        uses: abozanona/pacman-contribution-graph@main
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          games: "pacman"
+          hide_month_labels: "true"
+
+      - name: Generate Snake contribution SVGs
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            snk_dist/github-contribution-grid-snake.svg
+            snk_dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+
+      - name: Consolidate SVG assets
+        run: |
+          mkdir -p output_svgs
+          cp dist/*.svg output_svgs/
+          cp snk_dist/*.svg output_svgs/
+          ls -lh output_svgs/
+
+      - name: Deploy SVGs to output branch
+        uses: crazy-max/ghaction-github-pages@v5
+        with:
+          target_branch: output
+          build_dir: output_svgs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
